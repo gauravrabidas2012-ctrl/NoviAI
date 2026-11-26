@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111114">
+<title>NOVI — Trendix Studios</title>
+<style>
+:root{--bg:#111114;--panel:#1b1a20;--panel2:#242229;--text:#f4f1f7;--muted:#aaa5b2;--accent:#c4b5fd;--border:#34313a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;height:100dvh}
+.app{display:flex;height:100dvh;max-width:1100px;margin:auto}
+.sidebar{width:250px;border-right:1px solid var(--border);padding:16px;display:flex;flex-direction:column;gap:12px;background:#151419}
+.brand{font-weight:800;letter-spacing:.12em;font-size:22px}.brand small{display:block;color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.08em}
+button{border:1px solid var(--border);background:var(--panel2);color:var(--text);border-radius:12px;padding:11px 13px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--accent)}.newchat{background:var(--accent);color:#19151f;border:0;font-weight:700}
+.history-title{font-size:12px;color:var(--muted);padding:8px 2px 0}.history{display:flex;flex-direction:column;gap:6px;overflow:auto}.history button{text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sidebar-footer{margin-top:auto;color:var(--muted);font-size:12px}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}.topbar{padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}.topbar .brand{font-size:18px}.status{margin-left:auto;color:var(--muted);font-size:12px}
+.messages{flex:1;overflow:auto;padding:22px 18px;display:flex;flex-direction:column;gap:14px}
+.welcome{margin:auto;text-align:center;max-width:540px;padding:20px}.welcome h1{font-size:34px;margin:0 0 8px}.welcome p{color:var(--muted);margin:0 0 20px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cards button{text-align:left;min-height:70px}.cards strong{display:block}.cards span{color:var(--muted);font-size:13px}
+.msg{max-width:min(760px,92%);padding:12px 15px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}.user{align-self:flex-end;background:#34313b}.assistant{align-self:flex-start;background:var(--panel);border:1px solid var(--border)}
+.composer-wrap{padding:12px 16px 6px}.composer{max-width:800px;margin:auto;display:flex;gap:8px;background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:8px}
+textarea{flex:1;background:transparent;border:0;outline:0;color:var(--text);resize:none;font:inherit;max-height:130px;padding:8px}
+.send{background:var(--accent);color:#17131c;border:0;font-weight:800;align-self:flex-end}.hint{text-align:center;color:var(--muted);font-size:11px;padding:5px 12px 12px}
+.typing{color:var(--muted);font-style:italic}.mobile-menu{display:none}
+@media(max-width:700px){.sidebar{position:fixed;z-index:4;left:-270px;top:0;bottom:0;transition:left .2s;width:250px;box-shadow:0 0 30px #0007}.sidebar.open{left:0}.mobile-menu{display:inline-block;padding:8px 10px}.topbar{padding:10px 12px}.messages{padding:16px 12px}.welcome h1{font-size:28px}.cards{grid-template-columns:1fr}.composer-wrap{padding:10px 10px 4px}.hint{padding-bottom:8px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">NOVI<small>AI · TRENDIX STUDIOS</small></div>
+<button class="newchat" id="newChat">＋ New chat</button>
+<div class="history-title">RECENT CHATS</div>
+<div class="history" id="history"></div>
+<div class="sidebar-footer">A Trendix Studios concept<br>AI responses require an approved backend.</div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="menuBtn" aria-label="Open menu">☰</button><div class="brand">NOVI <small>AI ASSISTANT</small></div><div class="status">Starter mode</div></header>
+<section class="messages" id="messages">
+<div class="welcome" id="welcome"><h1>What can I help you with?</h1><p>Ask a question, explore ideas, or start building something.</p>
+<div class="cards">
+<button data-prompt="Explain a school topic simply"><strong>Learn something</strong><span>Explain a topic simply</span></button>
+<button data-prompt="Help me write or debug some code"><strong>Write code</strong><span>Build or fix a project</span></button>
+<button data-prompt="Help me brainstorm creative ideas"><strong>Brainstorm</strong><span>Ideas and creativity</span></button>
+<button data-prompt="Give me a useful fact to explore"><strong>Explore</strong><span>Ask anything</span></button>
+</div></div>
+</section>
+<div class="composer-wrap"><form class="composer" id="form"><textarea id="input" rows="1" placeholder="Message NOVI..." aria-label="Message NOVI"></textarea><button class="send" type="submit">Send</button></form></div>
+<div class="hint">AI can make mistakes. Don’t share personal or sensitive information.</div>
+</main></div>
+<script>
+/*
+NOVI STARTER:
+- Local UI, conversation list, chat switching, and demo responses only.
+- Real AI integration must go through an authorized secure backend.
+- Never paste API keys into this file.
+*/
+const messagesEl=document.getElementById('messages'), input=document.getElementById('input'), historyEl=document.getElementById('history');
+const welcome=document.getElementById('welcome'), sidebar=document.getElementById('sidebar');
+let chats=[], activeId=null;
+function save(){try{localStorage.setItem('novi_chats_v1',JSON.stringify(chats))}catch(e){}}
+function load(){try{chats=JSON.parse(localStorage.getItem('novi_chats_v1')||'[]')}catch(e){chats=[]}renderHistory();if(chats.length)openChat(chats[0].id);else showWelcome()}
+function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function showWelcome(){activeId=null;messagesEl.innerHTML='';messagesEl.appendChild(welcome);welcome.style.display='block'}
+function current(){return chats.find(c=>c.id===activeId)}
+function newChat(){activeId=null;showWelcome();input.value='';input.focus();sidebar.classList.remove('open')}
+function createChat(){let c={id:id(),title:'New chat',messages:[]};chats.unshift(c);activeId=c.id;save();renderHistory();return c}
+function openChat(chatId){activeId=chatId;const c=current();if(!c)return;messagesEl.innerHTML='';welcome.style.display='none';c.messages.forEach(m=>addBubble(m.role,m.content,false));renderHistory();sidebar.classList.remove('open')}
+function renderHistory(){historyEl.innerHTML='';chats.forEach(c=>{const b=document.createElement('button');b.textContent=c.title||'Chat';b.onclick=()=>openChat(c.id);historyEl.appendChild(b)})}
+function addBubble(role,content,scroll=true){const div=document.createElement('div');div.className='msg '+(role==='user'?'user':'assistant');div.textContent=content;messagesEl.appendChild(div);if(scroll)messagesEl.scrollTop=messagesEl.scrollHeight}
+function demoReply(text){return 'Demo mode: NOVI frontend is working, but no AI model is connected yet. Your message was: “'+text+'”\\n\\nNext, connect an authorized AI service through a secure backend. No API keys belong in this webpage.'}
+async function send(text){text=text.trim();if(!text)return;if(!current())createChat();const c=current();if(c.messages.length===0)c.title=text.slice(0,42);c.messages.push({role:'user',content:text});welcome.style.display='none';addBubble('user',text);input.value='';save();renderHistory();
+const t=document.createElement('div');t.className='msg assistant typing';t.textContent='NOVI is thinking…';messagesEl.appendChild(t);messagesEl.scrollTop=messagesEl.scrollHeight;
+await new Promise(r=>setTimeout(r,500));t.remove();const reply=demoReply(text);c.messages.push({role:'assistant',content:reply});addBubble('assistant',reply);save();renderHistory()}
+document.getElementById('form').addEventListener('submit',e=>{e.preventDefault();send(input.value)});
+input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send(input.value)}});
+document.getElementById('newChat').onclick=newChat;
+document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>send(b.dataset.prompt));
+document.getElementById('menuBtn').onclick=()=>sidebar.classList.toggle('open');
+load();
+</script>
+</body>
+</html>
